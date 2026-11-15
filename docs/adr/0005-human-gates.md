@@ -32,3 +32,8 @@ before expensive implementation starts. GitHub Actions cannot wait interactively
 - GitHub environments with required reviewers – no way to pass feedback.
 - One PR per gate, merge = approval – noisy history, many PRs per feature.
 - Issue comment commands – possible, but PR reviews are the native review tool.
+
+## Update
+
+ADR 0016 replaces the product owner phase by local interviews. The gate defaults now
+apply to the planner phase and the final pull request.

@@ -12,7 +12,7 @@
 Implementierung von Features orchestriert. Als Agent-Harness wird
 [OpenCode](https://opencode.ai) verwendet.
 
-Ein Feature durchläuft feste Phasen – **Product Owner → Planner → Coder → Tester →
+Ein Feature durchläuft feste Phasen – **(PO-Interview → Tech-Spec-Interview →) Planner → Coder → Tester →
 Reviewer** – wobei zwischen Reviewer und Coder/Tester eine konfigurierbare Schleife
 existiert. Das Framework läuft identisch:
 
@@ -41,45 +41,45 @@ zum umgesetzten Pull Request.
 
 ## 2. Entscheidungen im Überblick
 
-| #   | Thema                    | Entscheidung                                                                                                                                             |
-| --- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Sprache                  | TypeScript                                                                                                                                               |
-| D2  | Runtime (Auslieferung)   | Node ≥ 22.12 kompatibel (Node 20 EOL); nur `node:*`-APIs, keine `Bun.*`-APIs (Lint)                                                                      |
-| D3  | Dev-Tooling              | Bun als Paketmanager, Script-Runner und Bundler (`bun build --target=node`)                                                                              |
-| D4  | Test-Runner              | Vitest (wegen Stryker-Support und Node-Kompatibilität)                                                                                                   |
-| D5  | OpenCode-Anbindung       | OpenCode V2: `@opencode/client` + privater `opencode serve` pro Run, eine Session pro Phase (ADR 0012)                                                   |
-| D6  | Rollen-Definition        | Prompts in der Framework-Config (`conductor.yaml`), mit eingebauten Defaults                                                                             |
-| D7  | Einsatzart               | Wiederverwendbares Tool für beliebige Ziel-Repos                                                                                                         |
-| D8  | Verteilung               | npm-Paket `agent-conductor`, CLI `conductor`                                                                                                             |
-| D9  | Input                    | GitHub Issue (CI) oder Freitext per CLI (lokal)                                                                                                          |
-| D10 | Output                   | Pull Request; lokal optional nur Branch (`--no-pr`)                                                                                                      |
-| D11 | Pipeline                 | Feste Phasen; konfigurierbar sind Gates, Loops, Limits, Prompts, Modelle, Checks                                                                         |
-| D12 | Reihenfolge Coder/Tester | Coder zuerst, dann Tester                                                                                                                                |
-| D13 | Gates                    | Konfigurierbar; Default: nach PO und nach Planner                                                                                                        |
-| D14 | Gate lokal               | Interaktiver Terminal-Prompt (approve / revise mit Feedback / abort)                                                                                     |
-| D15 | Gate CI                  | Ein Draft-PR; PR-Review „Approve" oder Label `conductor:approved` = weiter; „Request changes" = Phase mit Kommentaren wiederholen                        |
-| D16 | Loop-Konfiguration       | Max. Iterationen, Reviewer-Verdict als Abbruch, Routing durch Reviewer (coder/tester/both), Verhalten bei Limit                                          |
-| D17 | Verhalten bei Limit      | Default `draft_pr` + Label `conductor:needs-human`; alternativ `fail` oder `ask`                                                                         |
-| D18 | Harte Checks             | Explizit konfigurierte Shell-Kommandos, vom Framework ausgeführt; Ergebnis ist Input für Reviewer; Reviewer kann bei roten Pflicht-Checks nicht approven |
-| D19 | Leitplanken (Tester)     | Tests, statische Regeln, CI-Checks                                                                                                                       |
-| D20 | Leitplanken-Schutz       | Coder darf Leitplanken nicht ändern; Erkennung über Glob-Patterns + Tester-Diff; Verstoß → Revert + Finding                                              |
-| D21 | Git                      | Ausschließlich durch das Framework. Agents: `git *` per Permission verboten + Verifikation nach jeder Phase                                              |
-| D22 | Commits                  | Zwischencommits während des Laufs; am Ende Squash + Force-Push zu einem Commit                                                                           |
-| D23 | Artefakte                | `.conductor/runs/<id>/` im Branch; vor finalem Squash entfernt, Inhalte im PR-Body                                                                       |
-| D24 | Modelle                  | Default global, pro Rolle überschreibbar                                                                                                                 |
-| D25 | Provider                 | OpenAI, GitHub Copilot (nur lokal); erweiterbar über OpenCode-Config                                                                                     |
-| D26 | PO-Verhalten             | Requirements + Akzeptanzkriterien + offene Fragen (am Gate sichtbar), kein interaktiver Dialog                                                           |
-| D27 | Reviewer-Output          | Strukturiertes JSON, Schema-validiert, Retry bei ungültigem Output                                                                                       |
-| D28 | Limits                   | Iterationen, Timeout (pro Phase + gesamt), Kostenlimit (USD)                                                                                             |
-| D29 | Agent-Rechte             | Rollenbasiert minimal                                                                                                                                    |
-| D30 | Resume                   | `conductor resume <run-id>` aus `state.json`                                                                                                             |
-| D31 | Devcontainer             | Eigener Devcontainer für Framework-Entwicklung; für Ziel-Repos optional (ADR 0014)                                                                       |
-| D32 | CI-Umgebung              | Wiederverwendbarer Workflow auf normalem Runner; Devcontainer optional (ADR 0014)                                                                        |
-| D33 | CI-Trigger               | Issue-Label `conductor`                                                                                                                                  |
-| D34 | Sprache                  | Prompts Englisch, Artefakte/PR-Texte in konfigurierbarer Sprache                                                                                         |
-| D35 | Linter                   | ESLint (typed) + Prettier                                                                                                                                |
-| D36 | Hosting                  | GitHub, mit Branch Protection und CODEOWNERS                                                                                                             |
-| D37 | Guardrail-Assistent      | Eigener Modus `conductor guardrails` in v1: Analyse, Gap-Analyse, Vorschlag, Umsetzung als PR; mehrsprachig über Sprach-Profile (ADR 0015)               |
+| #   | Thema                    | Entscheidung                                                                                                                                                                                 |
+| --- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Sprache                  | TypeScript                                                                                                                                                                                   |
+| D2  | Runtime (Auslieferung)   | Node ≥ 22.12 kompatibel (Node 20 EOL); nur `node:*`-APIs, keine `Bun.*`-APIs (Lint)                                                                                                          |
+| D3  | Dev-Tooling              | Bun als Paketmanager, Script-Runner und Bundler (`bun build --target=node`)                                                                                                                  |
+| D4  | Test-Runner              | Vitest (wegen Stryker-Support und Node-Kompatibilität)                                                                                                                                       |
+| D5  | OpenCode-Anbindung       | OpenCode V2: `@opencode/client` + privater `opencode serve` pro Run, eine Session pro Phase (ADR 0012)                                                                                       |
+| D6  | Rollen-Definition        | Prompts in der Framework-Config (`conductor.yaml`), mit eingebauten Defaults                                                                                                                 |
+| D7  | Einsatzart               | Wiederverwendbares Tool für beliebige Ziel-Repos                                                                                                                                             |
+| D8  | Verteilung               | npm-Paket `agent-conductor`, CLI `conductor`                                                                                                                                                 |
+| D9  | Input                    | GitHub Issue (CI) oder Freitext per CLI (lokal)                                                                                                                                              |
+| D10 | Output                   | Pull Request; lokal optional nur Branch (`--no-pr`)                                                                                                                                          |
+| D11 | Pipeline                 | Feste Phasen; konfigurierbar sind Gates, Loops, Limits, Prompts, Modelle, Checks                                                                                                             |
+| D12 | Reihenfolge Coder/Tester | Coder zuerst, dann Tester                                                                                                                                                                    |
+| D13 | Gates                    | Konfigurierbar; Default: nach PO und nach Planner                                                                                                                                            |
+| D14 | Gate lokal               | Interaktiver Terminal-Prompt (approve / revise mit Feedback / abort)                                                                                                                         |
+| D15 | Gate CI                  | Ein Draft-PR; PR-Review „Approve" oder Label `conductor:approved` = weiter; „Request changes" = Phase mit Kommentaren wiederholen                                                            |
+| D16 | Loop-Konfiguration       | Max. Iterationen, Reviewer-Verdict als Abbruch, Routing durch Reviewer (coder/tester/both), Verhalten bei Limit                                                                              |
+| D17 | Verhalten bei Limit      | Default `draft_pr` + Label `conductor:needs-human`; alternativ `fail` oder `ask`                                                                                                             |
+| D18 | Harte Checks             | Explizit konfigurierte Shell-Kommandos, vom Framework ausgeführt; Ergebnis ist Input für Reviewer; Reviewer kann bei roten Pflicht-Checks nicht approven                                     |
+| D19 | Leitplanken (Tester)     | Tests, statische Regeln, CI-Checks                                                                                                                                                           |
+| D20 | Leitplanken-Schutz       | Coder darf Leitplanken nicht ändern; Erkennung über Glob-Patterns + Tester-Diff; Verstoß → Revert + Finding                                                                                  |
+| D21 | Git                      | Ausschließlich durch das Framework. Agents: `git *` per Permission verboten + Verifikation nach jeder Phase                                                                                  |
+| D22 | Commits                  | Zwischencommits während des Laufs; am Ende Squash + Force-Push zu einem Commit                                                                                                               |
+| D23 | Artefakte                | `.conductor/runs/<id>/` im Branch; vor finalem Squash entfernt, Inhalte im PR-Body                                                                                                           |
+| D24 | Modelle                  | Default global, pro Rolle überschreibbar                                                                                                                                                     |
+| D25 | Provider                 | OpenAI, GitHub Copilot (nur lokal); erweiterbar über OpenCode-Config                                                                                                                         |
+| D26 | Spec-Workflow            | PO-Interview und Tech-Spec-Interview mit dem Skill `grilling` (nur lokal); Artefakte in `spec/<name>/` auf Branch `spec/<name>`; Startphase richtet sich nach vorhandenen Dateien (ADR 0016) |
+| D27 | Reviewer-Output          | Strukturiertes JSON, Schema-validiert, Retry bei ungültigem Output                                                                                                                           |
+| D28 | Limits                   | Iterationen, Timeout (pro Phase + gesamt), Kostenlimit (USD)                                                                                                                                 |
+| D29 | Agent-Rechte             | Rollenbasiert minimal                                                                                                                                                                        |
+| D30 | Resume                   | `conductor resume <run-id>` aus `state.json`                                                                                                                                                 |
+| D31 | Devcontainer             | Eigener Devcontainer für Framework-Entwicklung; für Ziel-Repos optional (ADR 0014)                                                                                                           |
+| D32 | CI-Umgebung              | Wiederverwendbarer Workflow auf normalem Runner; Devcontainer optional (ADR 0014)                                                                                                            |
+| D33 | CI-Trigger               | Issue-Label `conductor`                                                                                                                                                                      |
+| D34 | Sprache                  | Prompts Englisch, Artefakte/PR-Texte in konfigurierbarer Sprache                                                                                                                             |
+| D35 | Linter                   | ESLint (typed) + Prettier                                                                                                                                                                    |
+| D36 | Hosting                  | GitHub, mit Branch Protection und CODEOWNERS                                                                                                                                                 |
+| D37 | Guardrail-Assistent      | Eigener Modus `conductor guardrails` in v1: Analyse, Gap-Analyse, Vorschlag, Umsetzung als PR; mehrsprachig über Sprach-Profile (ADR 0015)                                                   |
 
 Jede dieser Entscheidungen wird in Phase 0 als ADR in `docs/adr/` festgehalten.
 
@@ -335,20 +335,42 @@ Sicherheitsregeln: Analyse ist read-only; Schreibrechte erst nach dem Gate; best
 Gates dürfen nur verschärft, nie abgeschwächt werden (Verstoß → Finding `severity: high`);
 Integritätsprüfung (5.3) gilt unverändert.
 
+### 4.6 Spec-Workflow (ADR 0016)
+
+Die frühen Phasen sind interaktive Interviews mit dem Skill `grilling` (Matt Pocock,
+MIT, mitgeliefert unter `skills/` mit Quellenangabe). Sie laufen nur lokal.
+
+- Ablage: Branch `spec/<name>`, Ordner `spec/<name>/` mit `requirements.md` und
+  `tech-spec.md`. Der Ordner bleibt im PR erhalten (dauerhafte Doku, wird nicht wie
+  `.conductor/runs/` vor dem Squash entfernt).
+- `conductor spec`: führt nur das PO-Interview aus, schreibt `requirements.md` und committet auf `spec/<name>`.
+- `conductor run` bestimmt die Startphase aus dem Vorhandenen:
+
+| Vorhanden                          | Startphase                           | Wo         |
+| ---------------------------------- | ------------------------------------ | ---------- |
+| nichts                             | PO-Interview → `requirements.md`     | nur lokal  |
+| `requirements.md`                  | Tech-Spec-Interview → `tech-spec.md` | nur lokal  |
+| `requirements.md` + `tech-spec.md` | Planner → Coder → Tester → Reviewer  | lokal + CI |
+
+- In CI endet der Lauf bei fehlenden Dateien mit `needs_human` und nennt, was lokal erzeugt werden muss.
+- Interview: Der Agent stellt Fragen in Runden, Fakten sucht er selbst im Repo, Entscheidungen trifft der Mensch. Der Mensch kann eigene Themen ergänzen und bestätigt das Ende ausdrücklich. Das Framework prüft danach Existenz und Schema der Datei und schreibt nichts vor der Bestätigung fest.
+- Es gelten weiter Kosten- und Zeitlimit; ein Fragenlimit gibt es nicht.
+
 ---
 
 ## 5. Rollen, Rechte und Sicherheit
 
 ### 5.1 Rollen
 
-| Rolle                 | Input                                                            | Output (Datei in `.conductor/runs/<id>/`)                                                           | Rechte                                         |
-| --------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| **PO**                | Issue/Freitext, Repo (read)                                      | `requirements.md`: Ziel, User Stories, Akzeptanzkriterien, Nicht-Ziele, **offene Fragen**, Annahmen | read-only, webfetch                            |
-| **Planner**           | requirements.md, Repo                                            | `plan.md`: betroffene Dateien, Schritte, Teststrategie, Risiken, Leitplanken-Vorschläge             | read-only, webfetch                            |
-| **Coder**             | requirements, plan, ggf. Review-Findings                         | Codeänderungen, `coder-notes.md`                                                                    | edit, bash (ohne git), keine Leitplanken-Pfade |
-| **Tester**            | requirements, plan, Diff, ggf. Findings                          | Tests, statische Regeln, CI-Checks, `tester-notes.md`                                               | edit, bash (ohne git)                          |
-| **Reviewer**          | requirements, plan, Diff, Check-Ergebnisse, Leitplanken-Verstöße | `review-<n>.json`                                                                                   | read-only, bash nur lesend                     |
-| **Guardrail-Analyst** | Repo (read), Leitplanken-Katalog                                 | `inventory.json`, `guardrails-proposal.md` (nur im Modus `guardrails`, 4.5)                         | read-only, webfetch                            |
+| Rolle                     | Input                                                            | Output (Datei in `.conductor/runs/<id>/`)                                                    | Rechte                                         |
+| ------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| **PO-Interviewer**        | Interview mit dem Menschen (`grilling`), Repo (read)             | `spec/<name>/requirements.md`: Ziel, User Stories, Akzeptanzkriterien, Nicht-Ziele, Annahmen | read-only, webfetch                            |
+| **Tech-Spec-Interviewer** | requirements.md, Interview mit dem Entwickler, Repo (read)       | `spec/<name>/tech-spec.md`: Module, Schnittstellen, Datenmodell, Teststrategie, Risiken      | read-only, webfetch                            |
+| **Planner**               | requirements.md, Repo                                            | `plan.md`: betroffene Dateien, Schritte, Teststrategie, Risiken, Leitplanken-Vorschläge      | read-only, webfetch                            |
+| **Coder**                 | requirements, plan, ggf. Review-Findings                         | Codeänderungen, `coder-notes.md`                                                             | edit, bash (ohne git), keine Leitplanken-Pfade |
+| **Tester**                | requirements, plan, Diff, ggf. Findings                          | Tests, statische Regeln, CI-Checks, `tester-notes.md`                                        | edit, bash (ohne git)                          |
+| **Reviewer**              | requirements, plan, Diff, Check-Ergebnisse, Leitplanken-Verstöße | `review-<n>.json`                                                                            | read-only, bash nur lesend                     |
+| **Guardrail-Analyst**     | Repo (read), Leitplanken-Katalog                                 | `inventory.json`, `guardrails-proposal.md` (nur im Modus `guardrails`, 4.5)                  | read-only, webfetch                            |
 
 ### 5.2 OpenCode-Permissions (ADR 0012)
 
@@ -927,6 +949,27 @@ Akzeptanzkriterien:
 - Fehlt `gh` oder die Anmeldung, bricht der Lauf vor dem ersten Agenten mit einer
   klaren Meldung ab
 
+### Phase 3b – Spec-Workflow (lokal)
+
+**Ziel:** PO- und Tech-Spec-Interview mit `grilling`; der Lauf startet in der Phase, die zum Vorhandenen passt (4.6, ADR 0016).
+
+Aufgaben:
+
+- [ ] Prüfen: Mehrere Nutzerantworten pro OpenCode-Session, Skill pro Session bereitstellen (ADR 0012)
+- [ ] Skill `grilling` + `grill-me` mit Quellenangabe und MIT-Hinweis mitliefern
+- [ ] Port für Freitext-Dialog (Erweiterung `GateHandler` oder neuer Port) + Fake + Terminal-Adapter
+- [ ] Core: Startphase aus vorhandenen Dateien, Schemas für `requirements.md`/`tech-spec.md`, Zustände
+- [ ] Rollen PO- und Tech-Spec-Interviewer; alte PO-Phase entfernen
+- [ ] CLI `conductor spec`; `conductor run` mit Startphasen-Erkennung; Branch `spec/<name>`
+- [ ] CI: fehlende Dateien → `needs_human`
+- [ ] Doku in `docs/guide/`
+
+Akzeptanzkriterien:
+
+- Leeres Verzeichnis → PO-Interview → Tech-Spec-Interview → Planner
+- Mit `requirements.md` startet die Tech-Spec-Phase, mit beiden Dateien der Planner
+- Ohne Bestätigung des Menschen wird nichts festgeschrieben
+
 ### Phase 4 – GitHub Actions
 
 **Ziel:** Ein Lauf passiert vollständig in GitHub: Label am Issue → Draft-PR → Approves
@@ -1046,7 +1089,6 @@ Offene Punkte (vor der jeweiligen Phase zu klären):
 
 - Freie Workflow-Definition / zusätzliche Rollen
 - Paralleler Tester (eigener Worktree)
-- PO-Dialog mit Rückfragen
 - Copilot in CI
 - Weitere CI-Systeme (ADR 0014): Gitea Actions (weitgehend GitHub-kompatibel, Forge über `tea`), GitLab CI (kein nativer Label-Trigger, braucht Webhook → Pipeline-Trigger)
 - Optionaler Devcontainer im CI-Workflow (Input `devcontainer: true`, ggf. Devcontainer-Feature)
