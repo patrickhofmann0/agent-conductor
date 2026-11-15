@@ -187,6 +187,10 @@ interface Vcs {
   commit(message: string): Promise<CommitRef>;
   squash(since: CommitRef, message: string): Promise<CommitRef>;
   push(opts: { force: boolean }): Promise<void>;
+  // spec selection (4.6): read-only access to other branches
+  fetch(): Promise<void>;
+  listBranches(prefix: string): Promise<string[]>;
+  readFileAt(branch: string, path: string): Promise<string | null>;
 }
 interface CheckRunner {
   run(check: CheckConfig): Promise<CheckResult>; // exitCode, stdout/stderr (gekürzt), duration
@@ -355,6 +359,15 @@ MIT, mitgeliefert unter `skills/` mit Quellenangabe). Sie laufen nur lokal.
 - In CI endet der Lauf bei fehlenden Dateien mit `needs_human` und nennt, was lokal erzeugt werden muss.
 - Interview: Der Agent stellt Fragen in Runden, Fakten sucht er selbst im Repo, Entscheidungen trifft der Mensch. Der Mensch kann eigene Themen ergänzen und bestätigt das Ende ausdrücklich. Das Framework prüft danach Existenz und Schema der Datei und schreibt nichts vor der Bestätigung fest.
 - Es gelten weiter Kosten- und Zeitlimit; ein Fragenlimit gibt es nicht.
+
+**Spec-Auswahl:** `conductor run` ohne `--spec` fragt immer nach (auch bei einem einzigen Eintrag):
+
+- Quellen: lokale und Remote-Branches `spec/*` (vorher `git fetch`, beim Start lokal auschecken) sowie pausierte Läufe (`waiting_for_gate`, Angebot `resume`).
+- Pro Eintrag: Name, Stand (nichts, nur Requirements, beide Dateien, pausierter Lauf) und Startphase; dazu immer die Option „Neue Spec starten“.
+- Nicht offen: Branches, deren Feature-PR gemergt ist oder die gelöscht wurden.
+- Der Stand wird per `readFileAt` gelesen, ohne den Branch zu wechseln; Startphase und Status bestimmt eine reine Core-Funktion.
+- Der Arbeitsbaum muss sauber sein, sonst Abbruch vor dem Wechsel.
+- In CI keine Auswahl: ohne `--spec <name>` endet der Lauf mit `needs_human`.
 
 ---
 
@@ -961,7 +974,9 @@ Aufgaben:
 - [ ] Core: Startphase aus vorhandenen Dateien, Schemas für `requirements.md`/`tech-spec.md`, Zustände
 - [ ] Rollen PO- und Tech-Spec-Interviewer; alte PO-Phase entfernen
 - [ ] CLI `conductor spec`; `conductor run` mit Startphasen-Erkennung; Branch `spec/<name>`
-- [ ] CI: fehlende Dateien → `needs_human`
+- [ ] Core: reine Funktion für Startphase und Eintragsstatus; `Vcs.fetch`/`listBranches`/`readFileAt` (+ Fake, Adapter)
+- [ ] Spec-Auswahl im Terminal (Liste inkl. pausierter Läufe und „Neue Spec“), Dialog-Port mit Listenauswahl
+- [ ] CI: fehlende Dateien oder fehlendes `--spec` → `needs_human`
 - [ ] Doku in `docs/guide/`
 
 Akzeptanzkriterien:

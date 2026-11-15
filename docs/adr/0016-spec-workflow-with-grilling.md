@@ -25,6 +25,8 @@ planner had to guess. "PO dialog" was a backlog item.
 - The human can add topics at any time and must confirm the end. The framework checks
   that the file exists and matches its schema; nothing is committed before confirmation.
 - Cost and time limits apply, there is no question limit.
+- `conductor run` without `--spec` always asks which open `spec/*` branch (local or
+  remote) or paused run to continue, or whether to start a new spec. In CI the name is required.
 
 ## Consequences
 
