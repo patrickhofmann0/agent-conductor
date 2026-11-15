@@ -960,8 +960,8 @@ Aufgaben:
 
 Akzeptanzkriterien:
 
-- Das Tarball installiert unter Node 22 ohne Bun, `conductor --version` läuft
-- Ein Tag erzeugt ein Release mit angehängtem `.tgz`
+- Das Tarball installiert unter Node 22 ohne Bun, `conductor --version` läuft (erfüllt mit v0.1.0)
+- Ein Tag erzeugt ein Release mit angehängtem `.tgz` (erfüllt mit v0.1.0)
 
 ### Phase 5 – E2E & Release
 
