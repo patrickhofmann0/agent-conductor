@@ -51,6 +51,13 @@ git:
   baseBranch: main
   branchPrefix: conductor/
   commitMessage: "feat: {{title}}"
+
+# Run the agents in a Docker container; the project directory is the only writable
+# part of the host. Needs a running Docker daemon; set enabled: false to run on the host.
+# sandbox:
+#   enabled: true
+#   apt: [make, python3]
+#   npm: [typescript@5.6.2]
 `;
 
 /** `conductor init`: writes a commented conductor.yaml; never overwrites. */

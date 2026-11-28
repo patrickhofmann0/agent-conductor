@@ -140,6 +140,22 @@ Globs match paths relative to the repository root and support `**`, `*`, `?` and
 | `github.labels.approved`   | `conductor:approved`    | Pull request label that approves a gate |
 | `github.labels.needsHuman` | `conductor:needs-human` | Label added when a run stops at a limit |
 
+### Sandbox
+
+Runs the OpenCode server for every run inside a Docker container (see
+[ADR 0017](../adr/0017-docker-sandbox.md)). The container can read and write the project
+directory and reach the network, but not the rest of the host. `node_modules` is mounted
+read-only. Requires a running Docker daemon.
+
+| Key               | Default | Description                                                               |
+| ----------------- | ------- | ------------------------------------------------------------------------- |
+| `sandbox.enabled` | `true`  | `false` runs OpenCode directly on the host, e.g. without Docker           |
+| `sandbox.apt`     | `[]`    | Debian packages to install into the sandbox image, e.g. `make`, `python3` |
+| `sandbox.npm`     | `[]`    | Global npm packages to install, e.g. `typescript@5.6.2`, `@scope/tool`    |
+
+conductor builds the image from these lists on first use and rebuilds it when they change.
+Git and GitHub steps (`gh`) still run on the host.
+
 ### Roles
 
 Per-role settings under `roles.<role>`, where `<role>` is `po`, `planner`, `coder`,
