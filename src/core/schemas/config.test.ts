@@ -30,6 +30,7 @@ describe("configSchema defaults", () => {
         },
       },
       roles: {},
+      sandbox: { enabled: true, apt: [], npm: [] },
     });
   });
 
@@ -98,6 +99,12 @@ describe("configSchema validation", () => {
     ["fractional iterations", { loop: { maxIterations: 1.5 } }],
     ["unknown onLimit", { loop: { onLimit: "retry" } }],
     ["zero cost limit", { limits: { maxCostUsd: 0 } }],
+    ["shell metacharacters in apt package", { sandbox: { apt: ["make;rm"] } }],
+    [
+      "shell metacharacters in npm package",
+      { sandbox: { npm: ["x && curl"] } },
+    ],
+    ["unknown sandbox key", { sandbox: { image: "node" } }],
     ["invalid timeout", { limits: { phaseTimeout: "soon" } }],
     ["invalid check name", { checks: [{ name: "Unit Tests", command: "x" }] }],
     ["empty check command", { checks: [{ name: "test", command: "" }] }],

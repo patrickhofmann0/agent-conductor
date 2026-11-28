@@ -265,6 +265,33 @@
         },
         "additionalProperties": false
       }
+    },
+    "sandbox": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "apt": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.+-]*$"
+          }
+        },
+        "npm": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(@[a-z0-9][\\w.-]*\\/)?[a-z0-9][\\w.-]*(@[\\w.^~=-]+)?$"
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false,

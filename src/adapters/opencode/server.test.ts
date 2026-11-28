@@ -2,7 +2,7 @@ import { tmpdir } from "node:os";
 
 import { describe, expect, it } from "vitest";
 
-import { startOpencodeServer } from "./server.js";
+import { reservePort, startOpencodeServer } from "./server.js";
 
 function node(script: string): readonly string[] {
   return [process.execPath, "-e", script];
@@ -15,6 +15,26 @@ setInterval(() => {}, 1000);
 `;
 
 describe("startOpencodeServer", () => {
+  it("uses publicUrl instead of the announced URL", async () => {
+    const server = await startOpencodeServer({
+      directory: tmpdir(),
+      startupTimeoutMs: 5000,
+      command: node(LISTEN),
+      publicUrl: "http://127.0.0.1:9999",
+    });
+    try {
+      expect(server.url).toBe("http://127.0.0.1:9999");
+    } finally {
+      await server.stop();
+    }
+  });
+
+  it("reserves a free loopback port", async () => {
+    const port = await reservePort();
+
+    expect(port).toBeGreaterThan(0);
+  });
+
   it("returns the announced URL and a basic auth header", async () => {
     const server = await startOpencodeServer({
       directory: tmpdir(),

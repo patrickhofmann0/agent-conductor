@@ -54,6 +54,29 @@ const roleConfigSchema = z.strictObject({
 
 const onLimitSchema = z.enum(["draft_pr", "fail", "ask"]);
 
+// Names end up in a Dockerfile RUN line, so only plain package names are accepted.
+const aptPackageSchema = z
+  .string()
+  .regex(
+    /^[a-z0-9][a-z0-9.+-]*$/,
+    'Use a Debian package name, for example "make".',
+  );
+
+const npmPackageSchema = z
+  .string()
+  .regex(
+    /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*(@[\w.^~=-]+)?$/i,
+    'Use an npm package name, optionally with a version, for example "typescript@6".',
+  );
+
+const sandboxSchema = z
+  .strictObject({
+    enabled: z.boolean().default(true),
+    apt: z.array(aptPackageSchema).default([]),
+    npm: z.array(npmPackageSchema).default([]),
+  })
+  .prefault({});
+
 export const configSchema = z.strictObject({
   $schema: z.string().optional(),
   version: z.literal(1).default(1),
@@ -105,6 +128,7 @@ export const configSchema = z.strictObject({
     })
     .prefault({}),
   roles: z.partialRecord(roleSchema, roleConfigSchema).prefault({}),
+  sandbox: sandboxSchema,
 });
 
 export type Config = z.output<typeof configSchema>;

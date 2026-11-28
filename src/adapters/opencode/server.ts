@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { createServer } from "node:net";
 
 const DEFAULT_SERVE_COMMAND: readonly string[] = [
   "opencode",
@@ -16,6 +17,8 @@ export interface OpencodeServerOptions {
   readonly startupTimeoutMs: number;
   /** Command and arguments; defaults to a private `opencode serve` on a free port. */
   readonly command?: readonly string[];
+  /** URL to connect to when the announced URL is not reachable, e.g. inside a sandbox. */
+  readonly publicUrl?: string;
 }
 
 export interface OpencodeServer {
@@ -69,6 +72,24 @@ function stopChild(child: ChildProcess): Promise<void> {
   });
 }
 
+/** Returns a TCP port that is free on 127.0.0.1 right now. */
+export function reservePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const address = probe.address();
+      probe.close(() => {
+        if (typeof address === "object" && address !== null) {
+          resolve(address.port);
+        } else {
+          reject(new Error("Could not reserve a local port."));
+        }
+      });
+    });
+  });
+}
+
 /** Starts a private OpenCode server for one run (ADR 0012). */
 export async function startOpencodeServer(
   options: OpencodeServerOptions,
@@ -81,7 +102,8 @@ export async function startOpencodeServer(
     stdio: ["ignore", "pipe", "pipe"],
   });
   try {
-    const url = await waitForUrl(child, options.startupTimeoutMs);
+    const announced = await waitForUrl(child, options.startupTimeoutMs);
+    const url = options.publicUrl ?? announced;
     const token = Buffer.from(`opencode:${password}`).toString("base64");
     return {
       url,
